@@ -7,6 +7,7 @@ import {
   CircleUserRound,
   IdCard,
   LayoutDashboard,
+  LogOut,
   PanelLeft,
   Users,
   X,
@@ -16,6 +17,7 @@ import { PanelDialogs } from '../components/PanelDialogs'
 import { PanelContext, type PanelAction } from '../hooks/usePanel'
 import { useCars } from '../hooks/useRecords'
 import { calendarLabel } from '../utils/records'
+import type { WebSession } from '../models/contracts'
 
 const menu = [
   { to: '/', label: 'Panel general', icon: LayoutDashboard },
@@ -24,7 +26,8 @@ const menu = [
   { to: '/operadores', label: 'Operadores', icon: IdCard },
 ]
 
-export function PanelLayout() {
+export function PanelLayout({ session, logout }: { session: WebSession; logout: () => Promise<void> }) {
+  const [signingOut, setSigningOut] = useState(false)
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -116,17 +119,40 @@ export function PanelLayout() {
               <CalendarDays size={17} />
               {calendarLabel(new Date())}
             </span>
+            <span className="account-name" title={session.username}>
+              <CircleUserRound size={19} />
+              <span>{session.username}</span>
+            </span>
             <button
               className="login"
-              title="Comprobar credenciales del operador"
-              onClick={() => open({ kind: 'login' })}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              disabled={signingOut}
+              onClick={async () => {
+                setSigningOut(true)
+                try {
+                  await logout()
+                } catch {
+                  notify('No se pudo cerrar la sesión. Volvé a intentar.')
+                } finally {
+                  setSigningOut(false)
+                }
+              }}
             >
-              <CircleUserRound size={20} />
-              Ingresar
+              <LogOut size={18} />
+              <span className="logout-label">Cerrar sesión</span>
             </button>
           </header>
           <main>
-            <Outlet />
+            {!session.pinConfigured && (
+              <div className="pin-banner">
+                <span>Tu tarjeta todavía no tiene un PIN para el lector.</span>
+                <button className="link" onClick={() => open({ kind: 'pin' })}>
+                  Configurar PIN
+                </button>
+              </div>
+            )}
+            <Outlet context={session} />
           </main>
         </div>
         {action && <PanelDialogs key={action.kind} action={action} />}

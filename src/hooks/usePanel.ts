@@ -7,7 +7,7 @@ export type PanelAction =
   | { kind: 'newPerson'; next?: VehicleAction['kind'] }
   | { kind: 'person' | 'car'; id: number }
   | { kind: 'edit' | 'delete'; car: PlateDetail }
-  | { kind: 'operator' | 'login' | 'help' }
+  | { kind: 'operator' | 'cardLogin' | 'pin' | 'help' }
 
 interface IPanel {
   open: (action: PanelAction) => void

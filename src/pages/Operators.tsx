@@ -1,8 +1,11 @@
-import { IdCard, ScanLine } from 'lucide-react'
+import { IdCard, ScanLine, KeyRound } from 'lucide-react'
+import { useOutletContext } from 'react-router-dom'
+import type { WebSession } from '../models/contracts'
 import { usePanel } from '../hooks/usePanel'
 
 export function Operators() {
   const { open } = usePanel()
+  const { pinConfigured } = useOutletContext<WebSession>()
   return (
     <>
       <div className="page-heading">
@@ -17,7 +20,7 @@ export function Operators() {
             <IdCard />
           </span>
           <h2>Alta de operador</h2>
-          <p>Registrá un usuario y asignale una tarjeta única para identificarlo en el lector.</p>
+          <p>Creá su cuenta web y asignale una tarjeta con un PIN independiente.</p>
           <button className="btn primary" onClick={() => open({ kind: 'operator' })}>
             Nuevo operador
           </button>
@@ -26,10 +29,20 @@ export function Operators() {
           <span className="tile violet">
             <ScanLine />
           </span>
-          <h2>Validación de credenciales</h2>
-          <p>Comprobá el UID de la tarjeta y la contraseña del operador con el servidor.</p>
-          <button className="btn" onClick={() => open({ kind: 'login' })}>
-            Validar credenciales
+          <h2>Validar tarjeta</h2>
+          <p>Probá el UID y el PIN que usa el lector. Esta comprobación no inicia una sesión web.</p>
+          <button className="btn" onClick={() => open({ kind: 'cardLogin' })}>
+            Validar tarjeta
+          </button>
+        </section>
+        <section className="panel action-card">
+          <span className="tile apricot">
+            <KeyRound />
+          </span>
+          <h2>Mi tarjeta</h2>
+          <p>Configurá el PIN de tu tarjeta con tu contraseña web actual.</p>
+          <button className="btn" onClick={() => open({ kind: 'pin' })}>
+            {pinConfigured ? 'Cambiar PIN' : 'Definir PIN'}
           </button>
         </section>
       </div>

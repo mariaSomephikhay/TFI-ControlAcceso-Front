@@ -12,10 +12,13 @@ export function errorMessage(error: unknown): string {
   }
   if (status === 409 && path === '/people') return 'Ya existe un titular con ese documento.'
   if (status === 409 && path === '/users/new') return 'El usuario o la tarjeta ya están registrados.'
+  if (status === 401 && path === '/auth/login') return 'Usuario o contraseña incorrectos.'
+  if (status === 403 && path === '/auth/pin') return 'Verificá tu contraseña web y volvé a intentar.'
+  if (status === 403) return 'La sesión cambió. Actualizá la página e intentá nuevamente.'
   if (status === 401) {
     return typeof body === 'string' && /bloquead/i.test(body)
       ? 'El operador está bloqueado.'
-      : 'No se pudieron validar la tarjeta y la contraseña.'
+      : 'No se pudieron validar la tarjeta y el PIN.'
   }
   if (status === 413) return 'El archivo CSV supera el tamaño permitido.'
   if (path?.startsWith('/patentes') && typeof body === 'string' && body && !body.includes('<')) {

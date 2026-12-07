@@ -1,6 +1,6 @@
-import type { CreateOperator, OperatorLogin } from '../../models/contracts'
+import type { CreateOperator, CardLogin } from '../../models/contracts'
 
 export interface IOperatorService {
   create(request: CreateOperator): Promise<string>
-  login(request: OperatorLogin): Promise<string>
+  login(request: CardLogin): Promise<string>
 }

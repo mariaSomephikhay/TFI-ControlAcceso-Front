@@ -1,20 +1,74 @@
 import { usePanel, type PanelAction } from '../hooks/usePanel'
-import { operators } from '../services'
-import { loginInput, operatorInput } from '../utils/forms'
+import { useQueryClient } from '@tanstack/react-query'
+import { sessionKey } from '../hooks/useWebSession'
+import { operators, webAuth } from '../services'
+import { cardLoginInput, operatorInput, pinInput } from '../utils/forms'
 import { Dialog, FormDialog } from './Dialog'
 import { NewPerson, PersonDetail } from './PersonDialogs'
 import { NewVehicle, VehicleChange, VehicleDetail } from './VehicleDialogs'
+
+function PinField({ confirm = false }: { confirm?: boolean }) {
+  return (
+    <label>
+      {confirm ? 'Repetí el PIN' : 'PIN de la tarjeta'}
+      <input
+        type="password"
+        name={confirm ? 'confirmation' : 'pinCard'}
+        inputMode="numeric"
+        pattern="[0-9]{1,12}"
+        title="Entre 1 y 12 dígitos"
+        maxLength={12}
+        required
+        autoComplete="off"
+      />
+    </label>
+  )
+}
+
+function MyCard() {
+  const { close, notify } = usePanel()
+  const client = useQueryClient()
+  return (
+    <FormDialog
+      title="PIN de mi tarjeta"
+      submitLabel="Guardar PIN"
+      onSubmit={async (data) => {
+        await webAuth.changePin(pinInput(data))
+        await client.invalidateQueries({ queryKey: sessionKey })
+        close()
+        notify('PIN de tarjeta actualizado.')
+      }}
+    >
+      <label>
+        Contraseña web actual
+        <input
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          required
+          maxLength={255}
+        />
+      </label>
+      <PinField />
+      <PinField confirm />
+      <p className="hint">
+        Elegí un PIN de hasta 12 dígitos, distinto de tu contraseña web. Se conservan los ceros
+        iniciales.
+      </p>
+    </FormDialog>
+  )
+}
 
 function OperatorForm({ login }: { login: boolean }) {
   const { close, notify } = usePanel()
   return (
     <FormDialog
-      title={login ? 'Ingreso de operador' : 'Nuevo operador'}
-      submitLabel={login ? 'Validar credenciales' : 'Crear operador'}
+      title={login ? 'Validar tarjeta' : 'Nuevo operador'}
+      submitLabel={login ? 'Validar tarjeta' : 'Crear operador'}
       onSubmit={async (data) => {
         if (login) {
-          await operators.login(loginInput(data))
-          notify('Credenciales de operador válidas.')
+          await operators.login(cardLoginInput(data))
+          notify('Tarjeta y PIN válidos.')
         } else {
           await operators.create(operatorInput(data))
           notify('Operador registrado.')
@@ -28,26 +82,18 @@ function OperatorForm({ login }: { login: boolean }) {
           <input required name="username" maxLength={100} autoComplete="off" />
         </label>
       )}
+      {!login && (
+        <label>
+          Contraseña web
+          <input type="password" name="password" required maxLength={255} autoComplete="new-password" />
+        </label>
+      )}
       <label>
         UID de tarjeta
         <input required name="cardUid" maxLength={64} autoComplete="off" />
       </label>
-      <label>
-        Contraseña
-        <input
-          type="password"
-          name="password"
-          required
-          maxLength={255}
-          autoComplete={login ? 'current-password' : 'new-password'}
-        />
-      </label>
-      {login && (
-        <p className="hint">
-          La API comprueba las credenciales sin abrir una sesión web. Tres intentos fallidos acumulados
-          bloquean al operador.
-        </p>
-      )}
+      <PinField />
+      {login && <p className="hint">Tres intentos fallidos acumulados bloquean al operador.</p>}
     </FormDialog>
   )
 }
@@ -67,8 +113,10 @@ export function PanelDialogs({ action }: { action: PanelAction }) {
     case 'delete':
       return <VehicleChange {...action} />
     case 'operator':
-    case 'login':
-      return <OperatorForm login={action.kind === 'login'} />
+    case 'cardLogin':
+      return <OperatorForm login={action.kind === 'cardLogin'} />
+    case 'pin':
+      return <MyCard />
     case 'help':
       return (
         <Dialog title="Guía de uso">
@@ -86,7 +134,10 @@ export function PanelDialogs({ action }: { action: PanelAction }) {
             <h3>3. Consultá o modificá una patente</h3>
             <p>En Vehículos, buscá la patente y abrí su detalle para editarla o darla de baja.</p>
             <h3>Operadores</h3>
-            <p>El personal del acceso se registra por separado, con usuario, tarjeta y contraseña.</p>
+            <p>
+              El usuario y la contraseña permiten ingresar al panel. El UID de la tarjeta y el PIN se
+              usan en el lector.
+            </p>
           </div>
         </Dialog>
       )

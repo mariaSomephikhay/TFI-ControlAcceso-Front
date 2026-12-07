@@ -16,5 +16,8 @@ export type CreatePerson = {
 }
 export type PersonDetails = CreatePerson & { id: number }
 
-export type OperatorLogin = { cardUid: string; password: string }
-export type CreateOperator = OperatorLogin & { username: string }
+export type WebLogin = { username: string; password: string }
+export type WebSession = { username: string; pinConfigured: boolean }
+export type PinChange = { password: string; pinCard: string }
+export type CardLogin = { cardUid: string; pinCard: string }
+export type CreateOperator = WebLogin & CardLogin
