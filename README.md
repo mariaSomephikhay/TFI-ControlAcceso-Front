@@ -21,13 +21,15 @@ El proxy de Vite convierte `/api/patentes` en `http://127.0.0.1:8080/patentes`. 
 - `src/pages` y `src/components` presentan los registros y formularios.
 - `src/hooks` administra consultas y estado de interfaz. React Query actualiza los listados afectados después de cada operación.
 - `src/models` conserva los nombres y tipos de los contratos de Java.
-- `src/services/interfaces` define `ICarService`, `IPersonService` e `IOperatorService`. Sus implementaciones reciben el cliente HTTP en el constructor. El archivo `src/services/index.ts` conecta cada interfaz con su implementación.
+- `src/services/interfaces` define `ICarService`, `IPersonService`, `IOperatorService` e `IWebAuthService`. Sus implementaciones reciben el cliente HTTP en el constructor. El archivo `src/services/index.ts` conecta cada interfaz con su implementación.
 - `src/utils` contiene la conversión de los formularios, búsquedas y cálculos de fechas.
 - `tests` cubre los datos enviados, las rutas y la presentación de registros.
 
 ## Operaciones
 
-Contratos revisados contra `master` de la API en `1f7c87e`.
+Esta versión necesita la API con autenticación web. Al abrir el panel se comprueba la sesión antes de consultar datos. Ingresá con el usuario y la contraseña de una cuenta activa en `users`. La cuenta de titular de un auto por sí sola no da acceso.
+
+Si tu cuenta ya existía, conservás tu contraseña. Elegí **Configurar PIN** al entrar para habilitar el lector. Luego podés cambiarlo desde **Operadores → Mi tarjeta**. Elegí un PIN diferente de la contraseña web, de 1 a 12 dígitos. Se admiten ceros iniciales.
 
 | Función | Método y ruta | Datos |
 | --- | --- | --- |
@@ -37,8 +39,12 @@ Contratos revisados contra `master` de la API en `1f7c87e`.
 | Alta de vehículo | POST /patentes | numero, personId, description opcional |
 | Edición y baja | PUT /patentes/{id}, DELETE /patentes/{id} | PUT recibe solo numero. DELETE no lleva cuerpo |
 | Importación | POST /patentes/importar | Multipart con archivo y personId. Devuelve cantidad |
-| Alta de operador | POST /users/new | username, cardUid, password |
-| Validación del operador | POST /users/login | cardUid y password como texto, incluidos ceros iniciales |
+| Sesión web | POST /auth/login | Formulario con username y password |
+| Estado de sesión | GET /auth/session | username y pinConfigured |
+| Cierre de sesión | POST /auth/logout | Invalida la sesión |
+| PIN propio | POST /auth/pin | password actual y pinCard nuevo |
+| Alta de operador | POST /users/new | username, password, cardUid y pinCard |
+| Lector de tarjeta | POST /users/login | cardUid y pinCard como texto para conservar los ceros iniciales |
 
 Cada titular puede tener varios vehículos. Los operadores usan una tarjeta para identificarse y se gestionan por separado. El servidor valida los patrones de patente y los límites del CSV configurados en Java. El archivo se lee como UTF-8, con una patente por fila y un encabezado opcional `patente`. Todas las filas de una carga corresponden a un mismo titular.
 
@@ -46,9 +52,9 @@ El panel cuenta los registros disponibles. Las altas del mes corresponden a veh�
 
 ## Límites actuales
 
-La consulta de patentes omite titular y descripción. El servidor admite el alta y el login de operadores, pero carece de listado de operadores y de endpoints de movimientos e historial. El login comprueba las credenciales y responde con texto. El panel no emite tokens ni restringe la navegación como si existiera una sesión. La API acumula los intentos fallidos y puede bloquear al operador al tercero.
+La consulta de patentes omite titular y descripción. Todavía faltan el listado de operadores y las consultas de movimientos e historial. Tres PIN incorrectos acumulados bloquean la cuenta. Un error de contraseña web no suma intentos de tarjeta.
 
-Antes de exponer el panel, resolver el almacenamiento de contraseñas y la autorización de operaciones en Java. Para una publicación, servir `dist` con retorno a `index.html` para las rutas de React y un proxy inverso para `/api`. El proxy de Vite solo funciona en desarrollo y en la vista previa local.
+La sesión se mantiene en Java mediante una cookie HttpOnly. El frontend obtiene un token de `GET /auth/csrf` para las escrituras y evita almacenar credenciales en el navegador. Al publicar, servir `dist` por HTTPS con retorno a `index.html` para las rutas de React y un proxy inverso en el mismo origen para `/api`. Activar cookies seguras en Spring. El proxy de Vite solo funciona en desarrollo y en la vista previa local.
 
 ## Verificación
 

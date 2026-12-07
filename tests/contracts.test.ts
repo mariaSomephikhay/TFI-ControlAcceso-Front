@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { CarServiceImpl } from '../src/services/implementations/CarServiceImpl'
 import { PersonServiceImpl } from '../src/services/implementations/PersonServiceImpl'
 import { OperatorServiceImpl } from '../src/services/implementations/OperatorServiceImpl'
-import { carInput, loginInput, operatorInput, personInput } from '../src/utils/forms'
+import {
+  carInput,
+  cardLoginInput,
+  operatorInput,
+  personInput,
+  webLoginInput,
+  pinInput,
+} from '../src/utils/forms'
+import { WebAuthServiceImpl } from '../src/services/implementations/WebAuthServiceImpl'
 
 function transport() {
   const requests: InternalAxiosRequestConfig[] = []
@@ -78,9 +86,9 @@ describe('Contratos de Java', () => {
   it('no convierte a número el PIN ni el UID y excluye username del login', async () => {
     const { client, requests } = transport()
     const users = new OperatorServiceImpl(client)
-    const data = form({ username: 'operador', cardUid: '0012', password: '0001' })
+    const data = form({ username: 'operador', cardUid: '0012', password: 'clave web', pinCard: '0001' })
     await users.create(operatorInput(data))
-    await users.login(loginInput(data))
+    await users.login(cardLoginInput(data))
     expect(requests.map((r) => [r.method, r.url])).toEqual([
       ['post', '/users/new'],
       ['post', '/users/login'],
@@ -88,14 +96,44 @@ describe('Contratos de Java', () => {
     expect(JSON.parse(requests[0]!.data)).toEqual({
       username: 'operador',
       cardUid: '0012',
-      password: '0001',
+      password: 'clave web',
+      pinCard: '0001',
     })
-    expect(JSON.parse(requests[1]!.data)).toEqual({ cardUid: '0012', password: '0001' })
+    expect(JSON.parse(requests[1]!.data)).toEqual({ cardUid: '0012', pinCard: '0001' })
   })
 
   it('exige titular y valores obligatorios no vacíos', () => {
     expect(() => carInput(form({ numero: 'AB', personId: '0' }))).toThrow()
-    expect(() => loginInput(form({ cardUid: 'ABC', password: ' ' }))).toThrow()
+    expect(() => cardLoginInput(form({ cardUid: 'ABC', pinCard: ' ' }))).toThrow()
     expect(() => personInput(form({ firstName: ' ', lastName: 'Paz' }))).toThrow()
+  })
+  it('el login web usa solamente usuario y contraseña, sin tarjeta ni PIN', async () => {
+    const { client, requests } = transport()
+    const api = new WebAuthServiceImpl(client)
+    const data = form({
+      username: 'operador',
+      password: ' clave + 1 ',
+      cardUid: '0007',
+      pinCard: '0012',
+    })
+    await api.login(webLoginInput(data))
+    await api.changePin(pinInput(data))
+    await api.logout()
+    expect(requests.map((r) => [r.method, r.url])).toEqual([
+      ['post', '/auth/login'],
+      ['post', '/auth/pin'],
+      ['post', '/auth/logout'],
+    ])
+    expect(Object.fromEntries(new URLSearchParams(requests[0]!.data))).toEqual({
+      username: 'operador',
+      password: ' clave + 1 ',
+    })
+    expect(JSON.parse(requests[1]!.data)).toEqual({ password: ' clave + 1 ', pinCard: '0012' })
+  })
+  it('rechaza PIN reutilizado, inválido o mal confirmado', () => {
+    expect(() => pinInput(form({ password: '0012', pinCard: '0012' }))).toThrow()
+    expect(() => pinInput(form({ password: 'clave', pinCard: '12AA' }))).toThrow()
+    expect(() => pinInput(form({ password: 'clave', pinCard: '0012', confirmation: '12' }))).toThrow()
+    expect(() => webLoginInput(form({ cardUid: '0012', password: '0001' }))).toThrow()
   })
 })
