@@ -13,7 +13,7 @@ yarn dev
 
 Abrir [el panel local](http://localhost:5173). Para consultar o modificar datos, iniciar también la API en el puerto 8080. Los cambios realizados desde la pantalla se guardan en la base que esté usando esa API.
 
-El proxy de Vite convierte `/api/patentes` en `http://127.0.0.1:8080/patentes`. Si Java escucha en otro puerto, copiar `.env.example` en `.env.local`, ajustar `API_TARGET` y reiniciar Vite. Las variables `VITE_*` son públicas. No incluir secretos.
+El proxy de Vite convierte `/api/car-plates` en `http://127.0.0.1:8080/car-plates`. Si Java escucha en otro puerto, copiar `.env.example` en `.env.local`, ajustar `API_TARGET` y reiniciar Vite. Las variables `VITE_*` son públicas. No incluir secretos.
 
 ## Estructura
 
@@ -35,10 +35,10 @@ Si tu cuenta ya existía, conservás tu contraseña. Elegí **Configurar PIN** a
 | --- | --- | --- |
 | Titulares | GET /people, GET /people/{id} | Nombre, apellido, documento y correo |
 | Alta de titular | POST /people | firstName, lastName, nationalId, email opcional |
-| Vehículos | GET /patentes, GET /patentes/{id} | id, numero, createdAt, updatedAt |
-| Alta de vehículo | POST /patentes | numero, personId, description opcional |
-| Edición y baja | PUT /patentes/{id}, DELETE /patentes/{id} | PUT recibe solo numero. DELETE no lleva cuerpo |
-| Importación | POST /patentes/importar | Multipart con archivo y personId. Devuelve cantidad |
+| Vehículos | GET /car-plates, GET /car-plates/{id} | id, numero, createdAt, updatedAt |
+| Alta de vehículo | POST /car-plates | numero, personId, description opcional |
+| Edición y baja | PUT /car-plates/{id}, DELETE /car-plates/{id} | PUT recibe solo numero. DELETE no lleva cuerpo |
+| Importación | POST /car-plates/import | Multipart con archivo y personId. Devuelve cantidad |
 | Sesión web | POST /auth/login | Formulario con username y password |
 | Estado de sesión | GET /auth/session | username y pinConfigured |
 | Cierre de sesión | POST /auth/logout | Invalida la sesión |

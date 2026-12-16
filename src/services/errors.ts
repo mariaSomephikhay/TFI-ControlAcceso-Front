@@ -21,7 +21,7 @@ export function errorMessage(error: unknown): string {
       : 'No se pudieron validar la tarjeta y el PIN.'
   }
   if (status === 413) return 'El archivo CSV supera el tamaño permitido.'
-  if (path?.startsWith('/patentes') && typeof body === 'string' && body && !body.includes('<')) {
+  if (path?.startsWith('/car-plates') && typeof body === 'string' && body && !body.includes('<')) {
     return body
   }
   if (status === 404) return 'No se encontró el registro solicitado.'

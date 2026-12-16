@@ -40,11 +40,11 @@ describe('Contratos de Java', () => {
     await cars.update(9, { numero: 'CD321' })
     await cars.delete(9)
     expect(requests.map((r) => [r.method, r.url])).toEqual([
-      ['get', '/patentes'],
-      ['get', '/patentes/9'],
-      ['post', '/patentes'],
-      ['put', '/patentes/9'],
-      ['delete', '/patentes/9'],
+      ['get', '/car-plates'],
+      ['get', '/car-plates/9'],
+      ['post', '/car-plates'],
+      ['put', '/car-plates/9'],
+      ['delete', '/car-plates/9'],
     ])
     expect(JSON.parse(requests[2]!.data)).toEqual({ numero: 'AB123', personId: 4, description: 'Auto' })
     expect(JSON.parse(requests[3]!.data)).toEqual({ numero: 'CD321' })
@@ -55,7 +55,7 @@ describe('Contratos de Java', () => {
     const csv = new File(['patente\nAB12\nAB13'], 'autos.csv', { type: 'text/csv' })
     const result = await new CarServiceImpl(client).importCsv(csv, 7)
     const request = requests[0]!
-    expect(request.url).toBe('/patentes/importar')
+    expect(request.url).toBe('/car-plates/import')
     expect(request.method).toBe('post')
     expect(request.data).toBeInstanceOf(FormData)
     expect(request.data.get('archivo').name).toBe('autos.csv')
